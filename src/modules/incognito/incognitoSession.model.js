@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const incognitoSessionSchema = new mongoose.Schema(
   {
-    chatId: { type: mongoose.Schema.Types.ObjectId, ref: 'Chat', required: true, index: true },
+    chatId: { type: mongoose.Schema.Types.ObjectId, ref: 'Chat', required: true },
     status: { type: String, enum: ['active', 'ended'], default: 'active' },
     startedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     startedAt: { type: Date, default: Date.now },
@@ -23,7 +23,14 @@ const incognitoSessionSchema = new mongoose.Schema(
 // application logic.
 incognitoSessionSchema.index(
   { chatId: 1 },
-  { unique: true, partialFilterExpression: { status: 'active' } }
+  {
+    // Explicit name: a plain `index: true` on chatId would have claimed the
+    // default name "chatId_1" with different options, and MongoDB refuses
+    // (or silently skips) the second definition — losing this constraint.
+    name: 'one_active_session_per_chat',
+    unique: true,
+    partialFilterExpression: { status: 'active' },
+  }
 );
 // Sweep job query — find expired grace periods without scanning every session.
 incognitoSessionSchema.index({ status: 1, gracePeriodExpiresAt: 1 });
