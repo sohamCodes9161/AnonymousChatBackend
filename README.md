@@ -1,112 +1,146 @@
-# Anonymous Chat — Backend
 
-![CI](https://github.com/sohamCodes9161/AnonymousChatBackend/actions/workflows/ci.yml/badge.svg)
+# Journal App — Frontend
 
-REST + real-time API for a social chat app with a privacy-first **Incognito mode**: conversations that can be made temporary, with messages and media permanently deleted when the session ends.
+A modern, multi-theme personal journaling, task execution, and behavioral analytics web application built with **React 19**, **Vite**, **Tailwind CSS**, and **Recharts**. Designed with a feature-sliced architecture and dynamic CSS variable theming.
 
-**Live app:** https://anonymous-chat-frontend-inky.vercel.app/ · **Frontend repo:** [AnonymousChatFrontend](https://github.com/sohamCodes9161/AnonymousChatFrontend)
+---
 
-## Features
+## ✨ Key Features
 
-- **Auth** – register / login / logout, short-lived JWT access tokens, rotating refresh tokens in an httpOnly cookie
-- **Friends** – requests, accept / reject / cancel, remove, block / unblock
-- **Chats** – direct and group chats; mute, archive, pin, clear-for-me, unread counts
-- **Groups** – owner / admin / member roles, add / remove / promote / demote, avatars, friends-only membership
-- **Messages** – text, GIFs (GIPHY links only), images, voice notes; reply, edit, delete for me / for everyone, reactions, forwarding, `@mentions`, search (per chat and global)
-- **Incognito mode** – session-scoped messages that are hard-deleted when the session ends (see below)
-- **Real-time** – Socket.IO events for messages, reactions, read receipts, typing, presence, notifications
-- **Notifications** and per-user **settings**; **account deletion** that anonymises the user and removes their data and media
+### 📖 Rich-Text Journaling (`features/journal`)
+- **Block-Based WYSIWYG Editor:** Built on [TipTap v3](https://tiptap.dev/) with support for text alignment, highlights, underlines, custom inline emojis, and image uploads.
+- **Resilient Draft Management:** Automatic local draft persistence (`draftStorage/`) with crash/reload recovery banners and dialogs (`DraftRecoveryBanner`, `DraftRecoveryDialog`).
+- **Mood & Reflection Tracking:** Integrated feeling/mood tagging (`FeelingSelector`) and guided reflection prompts (`JournalReflectionHelper`).
+- **Per-Entry Visual Themes:** Custom journal paper/entry themes alongside global workspace themes.
 
-## Tech stack
+### ✅ Intentional Task Management (`features/todos`)
+- **Spatial & Temporal Organization:** Categorize tasks across execution horizons (*Today*, *This Week*, *Later*) and pin high-priority *North Star* items.
+- **Full CRUD & Filtering:** Create, inspect, update, and filter tasks with schema validation powered by **Zod** and **React Hook Form**.
 
-Node.js · Express · MongoDB (Atlas) + Mongoose · Socket.IO · Zod · argon2 · JSON Web Tokens · Cloudinary · Vitest + Supertest
+### 📊 Workspace Insights & Behavioral Analytics (`features/analytics`)
+- **Core Performance Drivers:**
+  - **North Star Focus:** Radial progress gauge tracking completion accuracy on pinned priority items.
+  - **Intention Lifespan:** Measures average turnaround time (in days) from task creation to completion.
+  - **Dominant Resonance:** Identifies baseline emotional state across journal entries.
+- **Cognitive Overhead (`SpatialBurden`):** Interactive Recharts donut chart visualizing active workload distribution across *Today*, *Week*, and *Later*.
+- **Execution Velocity Map (`ExecutionVelocityChart`):** Interactive area trendline tracking daily task clearance with period averages and journal-day markers.
+- **Consistency & Emotional Resonance (`TimelineMatrix`):**
+  - **Mood vs. Execution Correlation:** Interactive grouped bar chart comparing logged moods against completed tasks; clicking a mood bar filters matching days below.
+  - **Adaptive Calendar Matrix:** Displays rich daily cards in **7-Day** view and switches to a compact 30-day activity heatmap in **30-Day** view, with direct click-through to that date's journal entry.
 
-## Engineering notes
+### 🎨 Dynamic Multi-Theme Engine (`theme/` & `design/`)
+- Instant runtime theme switching without page reloads via CSS custom properties (`applyTheme.js`), supporting:
+  - **Midnight Ink** (Dark)
+  - **Sky Breeze** (Light)
+  - **Sage Garden**
+  - **Sakura Mist**
 
-- **Incognito is a session entity, not a flag.** Messages sent during a session are tagged with its id. Ending it hard-deletes them inside a MongoDB transaction, and Cloudinary files are purged only *after* the commit succeeds. A partial unique index guarantees one active session per chat.
-- **Grace period that survives restarts.** When fewer than two members are online, a 2-minute grace period starts. Its expiry is stored in the database and enforced by a sweep job, so a server restart can't leave a session stuck.
-- **Auth hardening.** argon2id password hashing; refresh tokens stored only as SHA-256 hashes and rotated on every use; **reuse of a rotated token revokes all of that user's sessions**; login lockout after repeated failures; identical errors for unknown user and wrong password (no username enumeration).
-- **Idempotent sends.** A unique partial index on `(chatId, senderId, clientMessageId)` makes retried requests safe — no duplicate messages.
-- **Real-time design.** Socket handshake is authenticated once; users join a room per chat plus a personal room; presence is multi-device aware and only broadcast to friends. Catch-up after reconnect uses REST, not replayed events.
-- **Decoupled modules.** Friend and group modules publish to an in-process domain event bus; notifications and socket delivery subscribe independently.
-- **Media lifecycle.** Deleting a message, ending Incognito, deleting a group or an account removes the matching Cloudinary assets, and a daily sweep removes orphans (disable with `MEDIA_SWEEP_ENABLED=false`).
-- **Validation and errors.** Zod validates every request body; all errors use one `{ success, error: { code, message } }` envelope.
-- **Security basics.** Helmet, CORS restricted to the frontend origin, rate limiting (stricter on auth routes), uploads verified by magic bytes.
+### 🔐 Authentication & Routing (`features/auth` & `routes/`)
+- Protected and public-only route guards (`ProtectedRoutes`, `PublicOnlyRoutes`) built on **React Router v7**.
+- Axios interceptor layer (`services/api.js`, `authEvents.js`) with cookie/credential support and automatic session cleanup.
 
-The in-memory presence map is intentionally behind a small interface: scaling to several instances means adding Socket.IO's Redis adapter, not rewriting application logic.
+---
 
-## API overview
+## 🛠️ Tech Stack
 
-All routes are under `/api/v1` and return JSON. Everything except `auth` requires `Authorization: Bearer <accessToken>`.
+| Category | Technologies |
+| :--- | :--- |
+| **Core** | React 19, Vite 8, React Router DOM v7 |
+| **Styling & Motion** | Tailwind CSS v3, Framer Motion v12, Lucide React, React Icons |
+| **Data & State** | TanStack React Query v5, Axios |
+| **Forms & Validation** | React Hook Form v7, Zod v4, `@hookform/resolvers` |
+| **Rich Text Editor** | TipTap v3 (`starter-kit`, `image`, `highlight`, `underline`, `text-align`, `bubble-menu`, `character-count`) |
+| **Data Visualization** | Recharts |
+| **Notifications & Utils** | React Hot Toast, `date-fns`, `clsx` |
 
-| Area | Routes |
-|---|---|
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` |
-| Users | `GET /users/search`, `GET /users/:id`, `PATCH /users/me`, `POST /users/me/avatar`, `DELETE /users/me` |
-| Friends | `GET /friends`, `/friends/requests/incoming`, `/friends/requests/outgoing`, `/friends/blocked`; `POST /friends/requests`, `…/:id/accept`, `…/:id/reject`; `DELETE /friends/:userId`; `POST/DELETE /friends/:userId/block` |
-| Chats | `GET/POST /chats`, `POST /chats/direct`, `POST /chats/group`, `GET /chats/:id`, members, read / mute / archive / pin / clear |
-| Incognito | `GET /chats/:id/incognito`, `POST …/incognito/start`, `POST …/incognito/end` |
-| Messages | `GET/POST /chats/:id/messages`, `…/image`, `…/voice`, `…/forward`, `…/delete-for-me`, `…/search`; `GET /chats/search/messages`; `PATCH/DELETE /messages/:id`; `POST /messages/:id/reactions` |
-| Notifications | `GET /notifications`, `/notifications/unread-count`, `POST …/:id/read`, `…/read-all` |
-| Settings | `GET/PATCH /settings` |
-| Health | `GET /health` |
+---
 
-## Getting started
+## 📁 Project Structure
 
-**Prerequisites:** Node.js 20+, a MongoDB database (a free MongoDB Atlas cluster works), a Cloudinary account.
+```text
+frontend/src/
+├── api/                  # Shared API helpers
+├── assets/               # Static media and icons
+├── components/           # Reusable UI primitives & layout shells
+│   ├── feedback/         # Fullscreen loaders & status states
+│   ├── forms/            # FormField, FormLabel, FormError
+│   ├── navigation/       # Navbar, Sidebar, MobileNav, NotificationHub
+│   ├── settings/         # Global ThemeSelector
+│   └── ui/               # Card, Button, Input, Surface, Stack, Typography
+├── design/               # Design tokens (motion, radius, shadows, spacing, typography)
+├── features/             # Domain-isolated feature modules
+│   ├── analytics/        # Workspace Insights, Recharts visualizations & motion variants
+│   ├── auth/             # Login, Register, AuthProvider, Zod schemas
+│   ├── journal/          # TipTap editor, draft recovery, mood selector, journal feed
+│   └── todos/            # Task creation, filtering, detail views
+├── layouts/              # AppLayout, DashboardLayout, AuthLayout, PublicLayout
+├── pages/                # Route-level page entry points
+├── providers/            # TanStack QueryProvider
+├── routes/               # AppRoutes, ProtectedRoutes, PublicOnlyRoutes
+├── services/             # Axios instance & auth event emitters
+├── styles/               # Global CSS, variables, editor & scrollbar styles
+├── theme/                # ThemeProvider, applyTheme, and theme definitions
+└── utils/                # Classname merging (`cn.js`) and general helpers
 
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+* **Node.js** `>= 18.x`
+* **npm** `>= 9.x`
+* Running backend API server (defaulting to `/api` endpoints for auth, journals, todos, and `/api/analytics`)
+
+### Installation
+
+1. **Navigate to the frontend directory:**
 ```bash
-git clone https://github.com/sohamCodes9161/AnonymousChatBackend.git
-cd AnonymousChatBackend
+cd frontend
+
+```
+
+
+2. **Install dependencies:**
+```bash
 npm install
-cp .env.example .env     # then fill in the values below
-npm run dev              # http://localhost:3000
-curl http://localhost:3000/health
+
 ```
 
-### Environment variables
 
-| Variable | Required | Description |
-|---|---|---|
-| `mongoUrl` | yes | MongoDB connection string |
-| `JWT_ACCESS_SECRET` | yes | Secret for access tokens |
-| `JWT_REFRESH_SECRET` | yes | Secret for refresh tokens |
-| `FRONTEND_URL` | yes | Allowed CORS origin, e.g. `http://localhost:5173` |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | Image and voice storage |
-| `JWT_ACCESS_EXPIRY` / `JWT_REFRESH_EXPIRY` | no | Defaults `15m` / `30d` |
-| `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCKOUT_DURATION` | no | Defaults `5`, `15m` |
-| `COOKIE_DOMAIN`, `COOKIE_SECURE` | no | Leave `COOKIE_DOMAIN` unset unless frontend and backend share a parent domain |
-| `MEDIA_SWEEP_ENABLED` | no | Set `false` to disable the orphan-media sweep |
-| `PORT` | no | Default `3000` |
+*(If npm reports a peer-dependency warning with React 19, run `npm install --legacy-peer-deps`.)*
+3. **Configure environment variables:**
+Create a `.env` file in `frontend/` (if not already present) and point it to your backend API:
+```env
+VITE_API_BASE_URL=http://localhost:5000/api
 
-The server refuses to start if a required variable is missing. See `.env.example` for the full list.
+```
 
-## Testing
 
+4. **Start the development server:**
 ```bash
-npm test                  # everything
-npm run test:unit         # fast, no database
-npm run test:integration  # in-memory MongoDB replica set
-```
-
-Unit tests cover utilities, validation, presence, socket auth and error handling. Integration tests run the real Express app against `mongodb-memory-server` (a replica set, so transactions behave as in production) and cover auth flows, Incognito lifecycle and message sending. They never touch your real database. CI runs both on every push and pull request — see `.github/workflows/ci.yml` and `TESTING.md`.
-
-## Project structure
+npm run dev
 
 ```
-src/
-  app.js, server.js        Express app (testable) / HTTP + Socket.IO bootstrap
-  config/                  Environment loading and validation
-  modules/                 auth · users · friends · chats · groups · messages ·
-                           incognito · notifications · settings
-                           (each: routes → controller → service → model)
-  sockets/                 Handshake auth, connection handler, presence, notification bridge
-  events/                  Domain event bus
-  jobs/                    Orphan-media sweep
-  middleware/, utils/      Auth, validation, uploads, errors, Cloudinary helpers
-tests/                     unit/ and integration/
-```
 
-## Deployment
 
-The API runs on **Render**; the database is **MongoDB Atlas**. In production set `NODE_ENV=production` (cookies become `Secure` and `SameSite=None`) and add all required variables in the Render dashboard.
+
+---
+
+## 📜 Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Starts the Vite local development server with Hot Module Replacement (HMR) |
+| `npm run build` | Compiles and bundles the application for production into `dist/` |
+| `npm run preview` | Previews the production build locally |
+| `npm run lint` | Runs ESLint across all source files |
+| `npm run format` | Formats codebase files using Prettier |
+
+---
+
+## 🌐 Deployment
+
+The frontend is configured for static hosting platforms such as **Vercel** (`https://journal-app-frontend-two.vercel.app`). Ensure `VITE_API_BASE_URL` and CORS credentials (`withCredentials: true`) are properly configured between your frontend deployment and backend API server.
